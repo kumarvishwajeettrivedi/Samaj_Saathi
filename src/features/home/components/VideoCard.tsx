@@ -9,6 +9,7 @@ import { ROUTES } from '@/constants/routes';
 import { scaleVariants } from '@/constants/animation-variants';
 import { cn } from '@/lib/utils/cn';
 import { usePlayerStore } from '@/features/player/store/playerStore';
+import { useIsSlowNetwork } from '@/hooks/useNetworkSpeed';
 
 interface VideoCardProps {
   video: Video;
@@ -45,6 +46,7 @@ export const VideoCard = memo(({ video, className }: VideoCardProps) => {
   const navigate = useNavigate();
   const watchHistory = usePlayerStore((state) => state.watchHistory);
   const watchedPercentage = watchHistory[video.slug]?.watchedPercentage || 0;
+  const isSlowNetwork = useIsSlowNetwork();
 
   const [isHovering, setIsHovering] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
@@ -127,6 +129,14 @@ export const VideoCard = memo(({ video, className }: VideoCardProps) => {
   const handleMouseEnter = () => {
     // Check if device supports hover (not touch device)
     if (!window.matchMedia('(hover: hover)').matches) {
+      return;
+    }
+
+    // Disable expensive hover previews on slow networks
+    if (isSlowNetwork) {
+      setIsHovering(true);
+      setShowTimeline(true);
+      // Don't preload iframe or show preview on slow networks
       return;
     }
 
@@ -342,6 +352,8 @@ export const VideoCard = memo(({ video, className }: VideoCardProps) => {
         <LazyImage
           src={video.thumbnailUrl}
           alt={video.title}
+          width={400}
+          height={225}
           className="w-full h-full object-cover"
           style={{
             position: 'relative',

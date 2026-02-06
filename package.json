@@ -12,19 +12,20 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "react-router-dom": "^6.22.3",
-    "framer-motion": "^11.0.28",
-    "zustand": "^4.5.2",
     "@tanstack/react-query": "^5.28.4",
     "@tanstack/react-virtual": "^3.2.0",
-    "react-player": "^2.16.0",
-    "hls.js": "^1.5.7",
     "clsx": "^2.1.0",
-    "tailwind-merge": "^2.2.2"
+    "framer-motion": "^11.0.28",
+    "hls.js": "^1.5.7",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-player": "^2.16.0",
+    "react-router-dom": "^6.22.3",
+    "tailwind-merge": "^2.2.2",
+    "zustand": "^4.5.2"
   },
   "devDependencies": {
+    "@playwright/test": "^1.42.1",
     "@types/react": "^18.3.1",
     "@types/react-dom": "^18.3.0",
     "@typescript-eslint/eslint-plugin": "^7.2.0",
@@ -36,9 +37,9 @@
     "eslint-plugin-react-refresh": "^0.4.6",
     "postcss": "^8.4.38",
     "tailwindcss": "^3.4.3",
+    "terser": "^5.46.0",
     "typescript": "^5.4.3",
     "vite": "^5.2.6",
-    "vitest": "^1.4.0",
-    "@playwright/test": "^1.42.1"
+    "vitest": "^1.4.0"
   }
 }

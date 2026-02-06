@@ -6,15 +6,14 @@ import { usePlayerStore } from '@/features/player/store/playerStore';
 import { getNextVideo } from '@/lib/api/mockData';
 import { Video } from '@/types/video.types';
 import { ROUTES } from '@/constants/routes';
-import { isMobileDevice } from '@/lib/utils/deviceDetection';
 
 interface VideoPlayerCoreProps {
   video: Video;
 }
 
-// Global flag to prevent concurrent initialization
-let isInitializingPlayer = false;
-let globalCurrentVideoId: string | null = null;
+// Constants for video position management
+const RESUME_MIN_POSITION = 5; // Don't resume if less than 5 seconds
+const RESUME_END_BUFFER = 10; // Don't resume if within 10 seconds of end
 
 // Extract YouTube video ID from URL
 const extractYouTubeId = (url: string): string | null => {
@@ -38,14 +37,15 @@ export const VideoPlayerCore = ({ video }: VideoPlayerCoreProps) => {
   const progressPollRef = useRef<number>();
   const currentVideoIdRef = useRef<string | null>(null);
   const autoPlayCountdownRef = useRef<number>();
+  const isInitializingRef = useRef(false); // Per-component flag (not global!)
+  const savePositionIntervalRef = useRef<number>();
+
   const [isReady, setIsReady] = useState(false);
   const [showAutoPlayOverlay, setShowAutoPlayOverlay] = useState(false);
   const [autoPlayCountdown, setAutoPlayCountdown] = useState(5);
   const [nextVideo, setNextVideo] = useState<Video | null>(null);
   const [showResumeToast, setShowResumeToast] = useState(false);
   const [resumeTime, setResumeTime] = useState('');
-  const savePositionIntervalRef = useRef<number>();
-  const [isMobile] = useState(() => isMobileDevice());
   const [showUnmuteHint, setShowUnmuteHint] = useState(false);
 
   const {
@@ -78,51 +78,45 @@ export const VideoPlayerCore = ({ video }: VideoPlayerCoreProps) => {
     }
   }, []);
 
-  // Initialize YouTube Player - ONLY ONCE PER VIDEO GLOBALLY
+  // Initialize YouTube Player
   useEffect(() => {
     if (!youtubeId || !iframeContainerRef.current) return;
 
     // Check if currently initializing
-    if (isInitializingPlayer && globalCurrentVideoId === youtubeId) {
-      console.log('Already initializing this video, skipping');
+    if (isInitializingRef.current) {
       return;
     }
 
-    // CRITICAL: Check if a player already exists globally in store
-    // If player exists and is for the same video, don't create a new one
-    if (ytPlayer) {
-      try {
-        const playerVideoData = ytPlayer.getVideoData?.();
-        const playerVideoId = playerVideoData?.video_id;
+    // Check if we need to switch videos
+    const needsNewPlayer = !ytPlayer || currentVideoIdRef.current !== youtubeId;
 
-        if (playerVideoId === youtubeId) {
-          // Player already exists for this video, just set ready state
-          console.log('Player already exists for this video');
+    if (!needsNewPlayer) {
+      // Same video, verify player is still working
+      try {
+        const playerState = ytPlayer.getPlayerState?.();
+        if (typeof playerState === 'number') {
+          // Player is working
           setIsReady(true);
           return;
-        } else {
-          // Different video - destroy old player first
-          console.log('Video changed, destroying old player');
-          ytPlayer.destroy();
-          setYtPlayer(null);
-          setIsReady(false);
         }
       } catch (e) {
-        // Player might be in bad state, destroy it
-        console.log('Player in bad state, destroying');
-        try {
-          ytPlayer.destroy();
-        } catch (err) {
-          // Ignore
-        }
-        setYtPlayer(null);
-        setIsReady(false);
+        // Player broken, create new one
       }
     }
 
-    // Mark that we're initializing this video
-    isInitializingPlayer = true;
-    globalCurrentVideoId = youtubeId;
+    // Clean up old player if exists
+    if (ytPlayer) {
+      try {
+        ytPlayer.destroy();
+      } catch (e) {
+        // Ignore cleanup errors
+      }
+      setYtPlayer(null);
+      setIsReady(false);
+    }
+
+    // Mark as initializing
+    isInitializingRef.current = true;
     currentVideoIdRef.current = youtubeId;
 
     const initPlayer = () => {
@@ -136,8 +130,6 @@ export const VideoPlayerCore = ({ video }: VideoPlayerCoreProps) => {
       iframe.id = `youtube-player-${youtubeId}`;
       iframeContainerRef.current.appendChild(iframe);
 
-      console.log('Creating YouTube player for:', youtubeId);
-
       try {
         new window.YT.Player(iframe, {
           videoId: youtubeId,
@@ -145,7 +137,7 @@ export const VideoPlayerCore = ({ video }: VideoPlayerCoreProps) => {
           height: '100%',
           playerVars: {
             autoplay: 1,
-            mute: isMobile ? 1 : 0, // CRITICAL: Mute on mobile for autoplay to work
+            mute: 1, // ALWAYS start muted for reliable autoplay
             controls: 0,
             enablejsapi: 1,
             modestbranding: 1,
@@ -153,42 +145,37 @@ export const VideoPlayerCore = ({ video }: VideoPlayerCoreProps) => {
             showinfo: 0,
             iv_load_policy: 3,
             disablekb: 1,
-            playsinline: 1, // CRITICAL: Allow inline playback on iOS
-            origin: window.location.origin, // CRITICAL: Required for mobile
+            playsinline: 1,
+            origin: window.location.origin,
           },
           events: {
             onReady: (event: any) => {
-              console.log('YouTube player ready for:', youtubeId);
-              isInitializingPlayer = false;
+              isInitializingRef.current = false;
               setYtPlayer(event.target);
               setIsReady(true);
 
-              // Get duration
               const dur = event.target.getDuration();
               setDuration(dur);
 
               // Check for resume position
               const savedPosition = getResumePosition(video.slug);
-              if (savedPosition > 5 && savedPosition < dur - 10) {
-                // Resume from saved position
+              if (savedPosition > RESUME_MIN_POSITION && savedPosition < dur - RESUME_END_BUFFER) {
                 event.target.seekTo(savedPosition, true);
                 event.target.playVideo();
                 setIsPlaying(true);
 
-                // Show resume toast
                 const mins = Math.floor(savedPosition / 60);
                 const secs = Math.floor(savedPosition % 60);
                 setResumeTime(`${mins}:${secs.toString().padStart(2, '0')}`);
                 setShowResumeToast(true);
                 setTimeout(() => setShowResumeToast(false), 3000);
               } else {
-                // Play from beginning
                 event.target.playVideo();
                 setIsPlaying(true);
               }
 
-              // Show unmute hint on mobile after 2 seconds
-              if (isMobile && event.target.isMuted()) {
+              // Show unmute hint after video starts
+              if (event.target.isMuted()) {
                 setTimeout(() => {
                   setShowUnmuteHint(true);
                   setTimeout(() => setShowUnmuteHint(false), 4000);
@@ -196,9 +183,6 @@ export const VideoPlayerCore = ({ video }: VideoPlayerCoreProps) => {
               }
             },
             onStateChange: (event: any) => {
-              // YT.PlayerState.PLAYING = 1
-              // YT.PlayerState.PAUSED = 2
-              // YT.PlayerState.ENDED = 0
               if (event.data === 1) {
                 setIsPlaying(true);
               } else if (event.data === 2) {
@@ -210,13 +194,13 @@ export const VideoPlayerCore = ({ video }: VideoPlayerCoreProps) => {
             },
             onError: (event: any) => {
               console.error('YouTube player error:', event.data);
-              isInitializingPlayer = false;
+              isInitializingRef.current = false;
             },
           },
         });
       } catch (e) {
         console.error('Error creating YouTube player:', e);
-        isInitializingPlayer = false;
+        isInitializingRef.current = false;
       }
     };
 
@@ -226,9 +210,21 @@ export const VideoPlayerCore = ({ video }: VideoPlayerCoreProps) => {
       (window as any).onYouTubeIframeAPIReady = initPlayer;
     }
 
-    // No cleanup - player persists across mode changes
-    return () => {};
-  }, [youtubeId, ytPlayer, setYtPlayer, setIsReady, setIsPlaying, setDuration]);
+    // PROPER CLEANUP
+    return () => {
+      isInitializingRef.current = false;
+
+      // Only destroy player if we're unmounting AND it's for this video
+      if (currentVideoIdRef.current === youtubeId && ytPlayer) {
+        try {
+          ytPlayer.destroy();
+          setYtPlayer(null);
+        } catch (e) {
+          // Ignore cleanup errors
+        }
+      }
+    };
+  }, [youtubeId, ytPlayer, setYtPlayer, setIsReady, setIsPlaying, setDuration, video.slug, getResumePosition]);
 
   // Poll player progress
   useEffect(() => {
@@ -274,7 +270,7 @@ export const VideoPlayerCore = ({ video }: VideoPlayerCoreProps) => {
           const dur = ytPlayer.getDuration();
 
           // Save position if video has been playing and not near the end
-          if (current > 5 && current < dur - 10) {
+          if (current > RESUME_MIN_POSITION && current < dur - RESUME_END_BUFFER) {
             saveResumePosition(video.slug, current);
           }
         }

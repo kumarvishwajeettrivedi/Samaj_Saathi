@@ -107,7 +107,7 @@ const PlayerPage = () => {
   if (isMiniMode) {
     return (
       <div className="fixed -left-[9999px] -top-[9999px] w-0 h-0 overflow-hidden pointer-events-none" style={{ zIndex: -1 }}>
-        <VideoPlayer key={currentVideo.slug} video={currentVideo} />
+        <VideoPlayer video={currentVideo} />
       </div>
     );
   }
@@ -130,7 +130,7 @@ const PlayerPage = () => {
         {/* Video player - full width, fills viewport height */}
         <div className="w-full h-screen bg-black flex items-center justify-center">
           <div className="w-full h-full">
-            <VideoPlayer key={currentVideo.slug} video={currentVideo} />
+            <VideoPlayer video={currentVideo} />
           </div>
         </div>
 
@@ -179,7 +179,7 @@ const PlayerPage = () => {
               <div className="w-full bg-black" style={{ maxHeight: 'calc(100vh - 56px)' }}>
                 <div className="w-full h-full flex items-center justify-center bg-black">
                   <div className="w-full" style={{ aspectRatio: '16/9', maxHeight: 'calc(100vh - 56px)' }}>
-                    <VideoPlayer key={currentVideo.slug} video={currentVideo} />
+                    <VideoPlayer video={currentVideo} />
                   </div>
                 </div>
               </div>
@@ -213,7 +213,7 @@ const PlayerPage = () => {
               <div className="flex gap-6 pl-4 py-4">
                 {/* Left: Player + Info (approx 65% width) */}
                 <div className="flex-1 min-w-0">
-                  <VideoPlayer key={currentVideo.slug} video={currentVideo} />
+                  <VideoPlayer video={currentVideo} />
                   <VideoInfo video={currentVideo} />
                 </div>
 

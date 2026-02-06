@@ -17,11 +17,15 @@
     <link rel="dns-prefetch" href="https://i.ytimg.com" />
     <link rel="dns-prefetch" href="https://www.youtube.com" />
 
-    <!-- Preconnect to external domains for faster loading -->
+    <!-- Preconnect to external domains for faster loading (highest priority) -->
     <link rel="preconnect" href="https://v3b.fal.media" crossorigin />
     <link rel="preconnect" href="https://media.samajsaathi.com" crossorigin />
     <link rel="preconnect" href="https://www.youtube-nocookie.com" crossorigin />
     <link rel="preconnect" href="https://i.ytimg.com" crossorigin />
+
+    <!-- Aggressive resource hints for better image loading -->
+    <link rel="preload" href="https://v3b.fal.media" as="fetch" crossorigin />
+    <link rel="preload" href="https://media.samajsaathi.com" as="fetch" crossorigin />
 
     <!-- Performance hints -->
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
@@ -77,13 +81,14 @@
     </div>
     <script type="module" src="/src/main.tsx"></script>
 
-    <!-- Register service worker for caching (production only) -->
+    <!-- Service worker disabled - causes chunk loading issues on Vercel -->
     <script>
-      if ('serviceWorker' in navigator && import.meta.env.PROD) {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('/sw.js').catch(() => {
-            // Ignore errors if service worker registration fails
-          });
+      // Unregister any existing service workers to fix chunk loading
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then(function(registrations) {
+          for(let registration of registrations) {
+            registration.unregister();
+          }
         });
       }
     </script>

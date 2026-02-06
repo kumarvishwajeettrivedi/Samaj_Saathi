@@ -1,12 +1,14 @@
 import { createBrowserRouter } from 'react-router-dom';
-import { lazy, Suspense } from 'react';
+import { Suspense } from 'react';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { ROUTES } from '@/constants/routes';
 import { RootLayout } from './RootLayout';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { lazyWithRetry } from '@/lib/utils/lazyWithRetry';
 
-// Lazy load pages for code splitting
-const HomePage = lazy(() => import('@/features/home/components/HomePage'));
-const PlayerPage = lazy(() => import('@/features/player/components/PlayerPage'));
+// Lazy load pages for code splitting with retry logic
+const HomePage = lazyWithRetry(() => import('@/features/home/components/HomePage'));
+const PlayerPage = lazyWithRetry(() => import('@/features/player/components/PlayerPage'));
 
 // Loading fallback
 const PageLoader = () => (
@@ -25,17 +27,21 @@ export const router = createBrowserRouter([
       {
         path: ROUTES.HOME,
         element: (
-          <Suspense fallback={<PageLoader />}>
-            <HomePage />
-          </Suspense>
+          <ErrorBoundary>
+            <Suspense fallback={<PageLoader />}>
+              <HomePage />
+            </Suspense>
+          </ErrorBoundary>
         ),
       },
       {
         path: ROUTES.PLAYER,
         element: (
-          <Suspense fallback={<PageLoader />}>
-            <PlayerPage />
-          </Suspense>
+          <ErrorBoundary>
+            <Suspense fallback={<PageLoader />}>
+              <PlayerPage />
+            </Suspense>
+          </ErrorBoundary>
         ),
       },
     ],

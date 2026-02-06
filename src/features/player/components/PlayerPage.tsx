@@ -46,24 +46,44 @@ const PlayerPage = () => {
       const isNowFullscreen = !!document.fullscreenElement;
       setIsFullscreen(isNowFullscreen);
 
-      // Resume playback when entering fullscreen
-      if (isNowFullscreen) {
-        const { ytPlayer, isPlaying } = usePlayerStore.getState();
-        if (ytPlayer && ytPlayer.playVideo && isPlaying) {
-          // Small delay to ensure layout is settled
+      // CRITICAL: Force play when entering/exiting fullscreen
+      const { ytPlayer, isPlaying } = usePlayerStore.getState();
+
+      if (ytPlayer && ytPlayer.playVideo) {
+        // Multiple retry attempts with different delays
+        const playAttempts = [50, 150, 300, 500];
+
+        playAttempts.forEach((delay) => {
           setTimeout(() => {
             try {
-              ytPlayer.playVideo();
+              // Get current state again (might have changed)
+              const state = ytPlayer.getPlayerState?.();
+
+              // Only play if not already playing (state 1 = playing)
+              if (state !== 1 && isPlaying) {
+                ytPlayer.playVideo();
+                console.log(`Play attempt at ${delay}ms`);
+              }
             } catch (e) {
-              console.error('Error resuming playback in fullscreen:', e);
+              console.warn(`Play attempt failed at ${delay}ms:`, e);
             }
-          }, 100);
-        }
+          }, delay);
+        });
       }
     };
 
+    // Listen to multiple fullscreen events for cross-browser support
     document.addEventListener('fullscreenchange', handleFullscreenChange);
-    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+    document.addEventListener('mozfullscreenchange', handleFullscreenChange);
+    document.addEventListener('msfullscreenchange', handleFullscreenChange);
+
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+      document.removeEventListener('webkitfullscreenchange', handleFullscreenChange);
+      document.removeEventListener('mozfullscreenchange', handleFullscreenChange);
+      document.removeEventListener('msfullscreenchange', handleFullscreenChange);
+    };
   }, []);
 
   if (!currentVideo) {

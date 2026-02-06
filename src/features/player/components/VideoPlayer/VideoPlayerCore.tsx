@@ -6,6 +6,7 @@ import { usePlayerStore } from '@/features/player/store/playerStore';
 import { getNextVideo } from '@/lib/api/mockData';
 import { Video } from '@/types/video.types';
 import { ROUTES } from '@/constants/routes';
+import { isMobileDevice } from '@/lib/utils/deviceDetection';
 
 interface VideoPlayerCoreProps {
   video: Video;
@@ -44,6 +45,8 @@ export const VideoPlayerCore = ({ video }: VideoPlayerCoreProps) => {
   const [showResumeToast, setShowResumeToast] = useState(false);
   const [resumeTime, setResumeTime] = useState('');
   const savePositionIntervalRef = useRef<number>();
+  const [isMobile] = useState(() => isMobileDevice());
+  const [showUnmuteHint, setShowUnmuteHint] = useState(false);
 
   const {
     ytPlayer,
@@ -142,7 +145,7 @@ export const VideoPlayerCore = ({ video }: VideoPlayerCoreProps) => {
           height: '100%',
           playerVars: {
             autoplay: 1,
-            mute: 0,
+            mute: isMobile ? 1 : 0, // CRITICAL: Mute on mobile for autoplay to work
             controls: 0,
             enablejsapi: 1,
             modestbranding: 1,
@@ -150,7 +153,8 @@ export const VideoPlayerCore = ({ video }: VideoPlayerCoreProps) => {
             showinfo: 0,
             iv_load_policy: 3,
             disablekb: 1,
-            playsinline: 1,
+            playsinline: 1, // CRITICAL: Allow inline playback on iOS
+            origin: window.location.origin, // CRITICAL: Required for mobile
           },
           events: {
             onReady: (event: any) => {
@@ -181,6 +185,14 @@ export const VideoPlayerCore = ({ video }: VideoPlayerCoreProps) => {
                 // Play from beginning
                 event.target.playVideo();
                 setIsPlaying(true);
+              }
+
+              // Show unmute hint on mobile after 2 seconds
+              if (isMobile && event.target.isMuted()) {
+                setTimeout(() => {
+                  setShowUnmuteHint(true);
+                  setTimeout(() => setShowUnmuteHint(false), 4000);
+                }, 2000);
               }
             },
             onStateChange: (event: any) => {
@@ -474,6 +486,30 @@ export const VideoPlayerCore = ({ video }: VideoPlayerCoreProps) => {
             className="absolute top-20 left-1/2 -translate-x-1/2 bg-black/90 text-white px-4 py-2 rounded-lg shadow-lg z-50"
           >
             Resuming from {resumeTime}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Unmute hint for mobile */}
+      <AnimatePresence>
+        {showUnmuteHint && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.9 }}
+            className="absolute top-20 left-1/2 -translate-x-1/2 bg-yellow-500/95 text-black px-4 py-3 rounded-lg shadow-lg z-50 flex items-center gap-2"
+            onClick={(e) => {
+              e.stopPropagation();
+              if (ytPlayer && ytPlayer.unMute) {
+                ytPlayer.unMute();
+                setShowUnmuteHint(false);
+              }
+            }}
+          >
+            <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+              <path fillRule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM12.293 7.293a1 1 0 011.414 0L15 8.586l1.293-1.293a1 1 0 111.414 1.414L16.414 10l1.293 1.293a1 1 0 01-1.414 1.414L15 11.414l-1.293 1.293a1 1 0 01-1.414-1.414L13.586 10l-1.293-1.293a1 1 0 010-1.414z" clipRule="evenodd" />
+            </svg>
+            <span className="font-medium">Tap to unmute</span>
           </motion.div>
         )}
       </AnimatePresence>

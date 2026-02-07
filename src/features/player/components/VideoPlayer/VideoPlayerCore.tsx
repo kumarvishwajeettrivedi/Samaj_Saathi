@@ -136,12 +136,13 @@ export const VideoPlayerCore = ({ video }: VideoPlayerCoreProps) => {
       iframeContainerRef.current.appendChild(iframe);
 
       try {
+        // ⭐ Initialize YouTube player with autoplay enabled for all devices
         new window.YT.Player(iframe, {
           videoId: youtubeId,
           width: '100%',
           height: '100%',
           playerVars: {
-            // ⭐ Autoplay on both mobile and desktop (muted, as required by browsers)
+            // Autoplay on both mobile and desktop (muted, as required by browsers)
             autoplay: 1,
             mute: 1,
             controls: 0,

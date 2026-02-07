@@ -69,7 +69,7 @@ export const VirtualVideoGrid = ({ videos }: VirtualVideoGridProps) => {
               }}
             >
               <div
-                className="grid gap-x-4 gap-y-8 md:gap-x-6 md:gap-y-10"
+                className="grid gap-6 md:gap-8 lg:gap-10"
                 style={{
                   gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
                 }}

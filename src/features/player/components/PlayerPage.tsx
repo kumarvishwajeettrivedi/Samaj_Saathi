@@ -26,7 +26,6 @@ const PlayerPage = () => {
   const videoHeight = useTransform(y, [0, 300], ['100%', '60px']);
   const videoOpacity = useTransform(y, [0, 300], [1, 0.95]);
   const contentOpacity = useTransform(y, [0, 150], [0, 1]);
-  const videoScale = useTransform(y, [0, 300], [1, 0.28]);
 
   const handleDragEnd = (_event: any, info: PanInfo) => {
     const { offset, velocity } = info;

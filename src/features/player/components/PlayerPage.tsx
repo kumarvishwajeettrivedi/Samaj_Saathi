@@ -42,6 +42,20 @@ const PlayerPage = () => {
     };
   }, [slug, currentVideo, setCurrentVideo, navigate, mode, setMode]);
 
+  // ⭐ Minimize player when component unmounts (user navigates away)
+  useEffect(() => {
+    return () => {
+      // Run on unmount only
+      const state = usePlayerStore.getState();
+      if (state.currentVideo && (state.mode === 'full' || state.mode === 'theater')) {
+        // Use setTimeout to avoid state update during unmount
+        setTimeout(() => {
+          usePlayerStore.getState().setMode('mini');
+        }, 0);
+      }
+    };
+  }, []); // Empty deps - only runs on mount/unmount
+
   // Listen for fullscreen changes
   useEffect(() => {
     const handleFullscreenChange = () => {

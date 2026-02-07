@@ -1,6 +1,6 @@
 # SamajSaathi Video Platform
 
-A YouTube-like video streaming platform built with React and TypeScript. This project was created for the Dino Ventures frontend engineering assignment.
+A YouTube-like video streaming platform built with React and TypeScript.
 
 ## What it does
 
@@ -113,13 +113,3 @@ Things I'd add if I had more time:
 - Video quality selector
 - Playback speed control
 - Subtitles/captions
-
-## License
-
-MIT License - feel free to use this code however you want.
-
-## Contact
-
-Built by Vishwajeet Trivedi for the Dino Ventures frontend assignment.
-
-If you have questions or find bugs, open an issue on GitHub.

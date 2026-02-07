@@ -43,7 +43,7 @@ export const VideoPlayerCore = ({ video }: VideoPlayerCoreProps) => {
 
   const [isReady, setIsReady] = useState(false);
   const [showAutoPlayOverlay, setShowAutoPlayOverlay] = useState(false);
-  const [autoPlayCountdown, setAutoPlayCountdown] = useState(5);
+  const [autoPlayCountdown, setAutoPlayCountdown] = useState(2);
   const [nextVideo, setNextVideo] = useState<Video | null>(null);
   const [showResumeToast, setShowResumeToast] = useState(false);
   const [resumeTime, setResumeTime] = useState('');
@@ -364,7 +364,7 @@ export const VideoPlayerCore = ({ video }: VideoPlayerCoreProps) => {
     if (next) {
       setNextVideo(next);
       setShowAutoPlayOverlay(true);
-      setAutoPlayCountdown(5);
+      setAutoPlayCountdown(2);
 
       // Start countdown
       autoPlayCountdownRef.current = window.setInterval(() => {
@@ -378,7 +378,7 @@ export const VideoPlayerCore = ({ video }: VideoPlayerCoreProps) => {
             setCurrentVideo(next);
             navigate(ROUTES.getPlayerRoute(next.slug));
             setShowAutoPlayOverlay(false);
-            return 5;
+            return 2;
           }
           return prev - 1;
         });
@@ -393,7 +393,7 @@ export const VideoPlayerCore = ({ video }: VideoPlayerCoreProps) => {
       autoPlayCountdownRef.current = undefined;
     }
     setShowAutoPlayOverlay(false);
-    setAutoPlayCountdown(5);
+    setAutoPlayCountdown(2);
   };
 
   const handlePlayNow = () => {

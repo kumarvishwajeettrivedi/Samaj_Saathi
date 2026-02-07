@@ -1,0 +1,94 @@
+import { useVirtualizer } from '@tanstack/react-virtual';
+import { useRef } from 'react';
+import { motion } from 'framer-motion';
+import { Video } from '@/types/video.types';
+import { VideoCard } from './VideoCard';
+
+interface VirtualVideoGridProps {
+  videos: Video[];
+}
+
+export const VirtualVideoGrid = ({ videos }: VirtualVideoGridProps) => {
+  const parentRef = useRef<HTMLDivElement>(null);
+
+  // Calculate columns based on screen width
+  const getColumns = () => {
+    if (typeof window === 'undefined') return 4;
+    const width = window.innerWidth;
+    if (width < 640) return 1; // mobile
+    if (width < 1024) return 2; // tablet
+    if (width < 1280) return 3; // desktop
+    return 4; // large desktop
+  };
+
+  const columns = getColumns();
+
+  // Create rows from videos (group by columns)
+  const rows: Video[][] = [];
+  for (let i = 0; i < videos.length; i += columns) {
+    rows.push(videos.slice(i, i + columns));
+  }
+
+  const rowVirtualizer = useVirtualizer({
+    count: rows.length,
+    getScrollElement: () => parentRef.current,
+    estimateSize: () => 280, // Estimated row height (card height + gap)
+    overscan: 3, // Render 3 rows above and below viewport
+  });
+
+  return (
+    <div
+      ref={parentRef}
+      className="h-[calc(100vh-200px)] overflow-auto px-4 md:px-6 lg:px-10"
+      style={{
+        // ⭐ Smooth scrolling with hardware acceleration
+        WebkitOverflowScrolling: 'touch',
+        transform: 'translateZ(0)',
+        scrollBehavior: 'smooth',
+      }}
+    >
+      <div
+        style={{
+          height: `${rowVirtualizer.getTotalSize()}px`,
+          width: '100%',
+          position: 'relative',
+        }}
+      >
+        {rowVirtualizer.getVirtualItems().map((virtualRow) => {
+          const rowVideos = rows[virtualRow.index];
+          return (
+            <div
+              key={virtualRow.key}
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                width: '100%',
+                height: `${virtualRow.size}px`,
+                transform: `translateY(${virtualRow.start}px)`,
+              }}
+            >
+              <div
+                className="grid gap-x-4 gap-y-8 md:gap-x-6 md:gap-y-10"
+                style={{
+                  gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
+                }}
+              >
+                {rowVideos.map((video) => (
+                  <motion.div
+                    key={video.slug}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.3 }}
+                  >
+                    <VideoCard video={video} />
+                  </motion.div>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};

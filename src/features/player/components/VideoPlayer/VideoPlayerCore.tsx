@@ -6,7 +6,6 @@ import { usePlayerStore } from '@/features/player/store/playerStore';
 import { getNextVideo } from '@/lib/api/mockData';
 import { Video } from '@/types/video.types';
 import { ROUTES } from '@/constants/routes';
-import { isMobileDevice } from '@/lib/utils/deviceDetection';
 
 interface VideoPlayerCoreProps {
   video: Video;
@@ -137,9 +136,6 @@ export const VideoPlayerCore = ({ video }: VideoPlayerCoreProps) => {
       iframeContainerRef.current.appendChild(iframe);
 
       try {
-        // ⭐ Detect mobile for different autoplay behavior
-        const isMobile = isMobileDevice();
-
         new window.YT.Player(iframe, {
           videoId: youtubeId,
           width: '100%',

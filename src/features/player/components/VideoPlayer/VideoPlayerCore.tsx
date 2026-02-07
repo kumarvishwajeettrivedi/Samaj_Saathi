@@ -136,15 +136,15 @@ export const VideoPlayerCore = ({ video }: VideoPlayerCoreProps) => {
       iframeContainerRef.current.appendChild(iframe);
 
       try {
-        // ⭐ Initialize YouTube player with autoplay enabled for all devices
+        // ⭐ Initialize YouTube player with sound enabled
         new window.YT.Player(iframe, {
           videoId: youtubeId,
           width: '100%',
           height: '100%',
           playerVars: {
-            // Autoplay on both mobile and desktop (muted, as required by browsers)
+            // Start with sound - autoplay will be attempted with unmuted audio
             autoplay: 1,
-            mute: 1,
+            mute: 0,
             controls: 0,
             enablejsapi: 1,
             modestbranding: 1,
@@ -164,17 +164,9 @@ export const VideoPlayerCore = ({ video }: VideoPlayerCoreProps) => {
               const dur = event.target.getDuration();
               setDuration(dur);
 
-              // ⭐ Restore user's mute preference from store
-              // CRITICAL: Don't sync immediately after - trust the command worked!
-              const storedMuteState = isMuted;
-              if (storedMuteState) {
-                event.target.mute();
-                // Store already has correct value (true)
-              } else {
-                event.target.unMute();
-                // Store already has correct value (false)
-                // Don't check isMuted() immediately - unMute() is async!
-              }
+              // ⭐ Set volume to unmuted by default for better UX
+              event.target.unMute();
+              event.target.setVolume(100);
 
               // Check for resume position
               const savedPosition = getResumePosition(video.slug);
@@ -224,13 +216,7 @@ export const VideoPlayerCore = ({ video }: VideoPlayerCoreProps) => {
                 }
               }
 
-              // ⭐ Show unmute hint on both mobile and desktop when video auto-plays muted
-              if (isMuted) {
-                setTimeout(() => {
-                  setShowUnmuteHint(true);
-                  setTimeout(() => setShowUnmuteHint(false), 4000);
-                }, 2000);
-              }
+              // ⭐ No unmute hint needed - video starts with sound
             },
             onStateChange: (event: any) => {
               if (event.data === 1) {

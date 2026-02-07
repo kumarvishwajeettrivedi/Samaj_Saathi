@@ -86,7 +86,7 @@ const initialState = {
   duration: 0,
   bufferedFraction: 0,
   volume: 1,
-  isMuted: true, // ⭐ Default to true - desktop requires muted autoplay
+  isMuted: false, // ⭐ Default to unmuted - video will have sound when user plays
   showControls: true,
   isFullscreen: false,
   isPiP: false,

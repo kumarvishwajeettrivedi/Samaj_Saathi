@@ -1,5 +1,5 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { useRef } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Video } from '@/types/video.types';
 import { VideoCard } from './VideoCard';
@@ -21,7 +21,21 @@ export const VirtualVideoGrid = ({ videos }: VirtualVideoGridProps) => {
     return 4; // large desktop
   };
 
-  const columns = getColumns();
+  // ⭐ Make columns stateful to update on window resize
+  const [columns, setColumns] = useState(getColumns());
+
+  // ⭐ Listen for window resize and recalculate columns
+  useEffect(() => {
+    const handleResize = () => {
+      const newColumns = getColumns();
+      if (newColumns !== columns) {
+        setColumns(newColumns);
+      }
+    };
+
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [columns]);
 
   // Create rows from videos (group by columns)
   const rows: Video[][] = [];
@@ -69,7 +83,7 @@ export const VirtualVideoGrid = ({ videos }: VirtualVideoGridProps) => {
               }}
             >
               <div
-                className="grid gap-6 md:gap-8 lg:gap-10"
+                className="grid gap-4 sm:gap-x-4 md:gap-x-4 lg:gap-x-6 gap-y-8 md:gap-y-10 lg:gap-y-12"
                 style={{
                   gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
                 }}

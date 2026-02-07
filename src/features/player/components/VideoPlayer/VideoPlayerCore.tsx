@@ -53,7 +53,6 @@ export const VideoPlayerCore = ({ video }: VideoPlayerCoreProps) => {
     setYtPlayer,
     isPlaying,
     setIsPlaying,
-    isMuted,
     setCurrentTime,
     setDuration,
     setBufferedFraction,

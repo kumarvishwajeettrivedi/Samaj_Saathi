@@ -4,6 +4,30 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ⭐ iOS Fullscreen Landscape Rotation Fallback */
+/* iOS Safari doesn't support screen.orientation.lock() */
+/* This CSS forces landscape orientation by rotating the content */
+html.ios-fullscreen-landscape:-webkit-full-screen {
+  width: 100vh;
+  height: 100vw;
+  transform: rotate(90deg);
+  transform-origin: center center;
+}
+
+html.ios-fullscreen-landscape:-moz-full-screen {
+  width: 100vh;
+  height: 100vw;
+  transform: rotate(90deg);
+  transform-origin: center center;
+}
+
+html.ios-fullscreen-landscape:fullscreen {
+  width: 100vh;
+  height: 100vw;
+  transform: rotate(90deg);
+  transform-origin: center center;
+}
+
 @layer base {
   body {
     @apply bg-[#0f0f0f] text-white antialiased;

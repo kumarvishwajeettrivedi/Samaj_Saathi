@@ -69,6 +69,11 @@ export const VideoCard = memo(({ video, className }: VideoCardProps) => {
 
     setIsHovering(true);
     setShowTimeline(true);
+
+    // ⭐ DON'T load video preview - causes Error 153 for many videos
+    // YouTube doesn't allow reliable embed error detection
+    // Just show thumbnail with timeline scrubbing
+    // Video will play when user clicks (full player always works)
   };
 
   const handleMouseLeave = () => {
@@ -145,7 +150,7 @@ export const VideoCard = memo(({ video, className }: VideoCardProps) => {
         onMouseLeave={handleMouseLeave}
         onMouseMove={handleMouseMove}
       >
-        {/* Thumbnail (always visible) */}
+        {/* Thumbnail - always visible */}
         <LazyImage
           src={video.thumbnailUrl}
           alt={video.title}

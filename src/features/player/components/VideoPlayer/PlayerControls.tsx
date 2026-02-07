@@ -79,21 +79,103 @@ export const PlayerControls = ({ video, visible }: PlayerControlsProps) => {
   };
 
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isIOS, setIsIOS] = useState(false);
+
+  // Detect iOS on mount
+  useEffect(() => {
+    const checkIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    setIsIOS(checkIOS);
+  }, []);
 
   useEffect(() => {
-    const handleFullscreenChange = () => {
-      setIsFullscreen(!!document.fullscreenElement);
+    const handleFullscreenChange = async () => {
+      const isNowFullscreen = !!document.fullscreenElement;
+      setIsFullscreen(isNowFullscreen);
+
+      // ⭐ Unlock orientation when exiting fullscreen on mobile
+      if (!isNowFullscreen) {
+        const isMobile = window.innerWidth < 768;
+        if (isMobile && !isIOS) {
+          try {
+            // Use any to access experimental Screen Orientation API
+            const orientation = screen.orientation as any;
+            if (orientation?.unlock) {
+              orientation.unlock();
+            }
+          } catch (e) {
+            // Ignore - orientation API not supported or already unlocked
+          }
+        }
+      }
     };
 
     document.addEventListener('fullscreenchange', handleFullscreenChange);
-    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
-  }, []);
+    document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+    document.addEventListener('mozfullscreenchange', handleFullscreenChange);
 
-  const handleFullscreen = () => {
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+      document.removeEventListener('webkitfullscreenchange', handleFullscreenChange);
+      document.removeEventListener('mozfullscreenchange', handleFullscreenChange);
+    };
+  }, [isIOS]);
+
+  const handleFullscreen = async () => {
+    const isMobile = window.innerWidth < 768;
+
     if (document.fullscreenElement) {
-      document.exitFullscreen();
+      // ⭐ EXIT FULLSCREEN
+      await document.exitFullscreen();
+
+      // Remove iOS fullscreen class
+      if (isMobile && isIOS) {
+        document.documentElement.classList.remove('ios-fullscreen-landscape');
+      }
+
+      // Unlock orientation on mobile
+      if (isMobile && !isIOS) {
+        try {
+          // Use any to access experimental Screen Orientation API
+          const orientation = screen.orientation as any;
+          if (orientation?.unlock) {
+            orientation.unlock();
+          }
+        } catch (e) {
+          // Ignore - orientation API not supported
+        }
+      }
     } else {
-      document.documentElement.requestFullscreen();
+      // ⭐ ENTER FULLSCREEN
+      try {
+        // Request fullscreen on the root element
+        await document.documentElement.requestFullscreen();
+
+        // ⭐ LOCK TO LANDSCAPE ON MOBILE (like YouTube, Netflix, Hotstar)
+        if (isMobile) {
+          if (isIOS) {
+            // iOS Safari doesn't support orientation lock
+            // Use CSS rotation fallback - add class to force landscape
+            document.documentElement.classList.add('ios-fullscreen-landscape');
+            console.log('iOS detected - using CSS rotation fallback');
+          } else {
+            // Android/other mobile browsers - force landscape rotation
+            try {
+              // Use any to access experimental Screen Orientation API
+              const orientation = screen.orientation as any;
+              if (orientation?.lock) {
+                await orientation.lock('landscape');
+                console.log('Screen locked to landscape');
+              }
+            } catch (e) {
+              console.log('Orientation lock not supported:', e);
+              // Fallback: continue without orientation lock
+            }
+          }
+        }
+      } catch (e) {
+        console.error('Fullscreen request failed:', e);
+      }
     }
   };
 

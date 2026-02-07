@@ -55,24 +55,26 @@ export const LazyImage = ({
     setIsLoaded(true); // Show fallback
   };
 
+  // Transparent 1px placeholder
+  const TRANSPARENT_PLACEHOLDER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+
   return (
     <div className={cn('relative overflow-hidden bg-gray-800', className)}>
-      {/* Simple loading background */}
+      {/* Loading background */}
       {!isLoaded && !hasError && (
         <div className="absolute inset-0 bg-gray-800 animate-pulse" />
       )}
 
+      {/* ⭐ ALWAYS render img (so ref exists for IntersectionObserver) */}
+      {/* But use placeholder src until isInView = true */}
       <img
         ref={imgRef}
-        src={hasError ? FALLBACK_IMAGE : (isInView ? src : placeholderSrc || '')}
+        src={hasError ? FALLBACK_IMAGE : (isInView ? src : TRANSPARENT_PLACEHOLDER)}
         alt={alt}
         width={width}
         height={height}
         loading="lazy"
         decoding="async"
-        crossOrigin="anonymous"
-        referrerPolicy="no-referrer"
-        fetchPriority="high"
         className={cn(
           'w-full h-full object-cover transition-opacity duration-200',
           isLoaded ? 'opacity-100' : 'opacity-0'

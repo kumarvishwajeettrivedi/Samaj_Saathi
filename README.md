@@ -2,6 +2,10 @@
 
 A YouTube-like video streaming platform built with React and TypeScript.
 
+## Demo
+
+[![Watch Demo](https://cdn.loom.com/sessions/thumbnails/7327a15932a64b219d9b3ef30a2123d5-with-play.gif)](https://www.loom.com/share/7327a15932a64b219d9b3ef30a2123d5)
+
 ## What it does
 
 This is a full-featured video player application that works on both mobile and desktop. You can watch videos, browse recommendations, and use keyboard shortcuts just like on YouTube. The player remembers where you left off and lets you minimize it to a small window while browsing other content.

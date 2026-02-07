@@ -43,17 +43,29 @@ export const VirtualVideoGrid = ({ videos }: VirtualVideoGridProps) => {
     rows.push(videos.slice(i, i + columns));
   }
 
+  // ⭐ Calculate row height based on screen size to prevent overlapping
+  const getRowHeight = () => {
+    if (typeof window === 'undefined') return 380;
+    const width = window.innerWidth;
+    // Mobile (1 column): taller cards
+    if (width < 640) return 320;
+    // Tablet (2 columns): medium height
+    if (width < 1024) return 340;
+    // Desktop (3-4 columns): include larger gaps
+    return 380;
+  };
+
   const rowVirtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => parentRef.current,
-    estimateSize: () => 280, // Estimated row height (card height + gap)
+    estimateSize: getRowHeight, // Dynamic row height based on viewport
     overscan: 3, // Render 3 rows above and below viewport
   });
 
   return (
     <div
       ref={parentRef}
-      className="h-[calc(100vh-200px)] overflow-auto px-4 md:px-6 lg:px-10"
+      className="h-[calc(100vh-200px)] overflow-auto px-4 md:px-6 lg:px-10 py-4"
       style={{
         // ⭐ Smooth scrolling with hardware acceleration
         WebkitOverflowScrolling: 'touch',

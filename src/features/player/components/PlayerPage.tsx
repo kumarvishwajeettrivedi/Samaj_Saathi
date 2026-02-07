@@ -299,68 +299,44 @@ const PlayerPage = () => {
 
         {/* MOBILE LAYOUT - Only render if IS mobile */}
         {isMobile && (
-          <div className="min-h-screen bg-[#0f0f0f] relative overflow-hidden">
-            {/* ⭐ Draggable video player container - YouTube style */}
-            <motion.div
-              drag="y"
-              dragConstraints={{ top: 0, bottom: 0 }}
-              dragElastic={0.1}
-              dragMomentum={false}
-              onDragEnd={handleDragEnd}
-              animate={controls}
-              style={{
-                y,
-                position: 'relative',
-                zIndex: 20,
-                touchAction: 'pan-y',
-              }}
-              className="bg-black"
-            >
+          <div className="min-h-screen bg-[#0f0f0f] relative">
+            {/* ⭐ Fixed video player at top */}
+            <div className="sticky top-0 z-20 bg-black">
               {/* Drag handle indicator */}
-              <div className="absolute top-2 left-1/2 -translate-x-1/2 w-10 h-1 bg-white/40 rounded-full z-30" />
-
-              {/* Video player */}
               <motion.div
-                style={{
-                  height: videoHeight,
-                  opacity: videoOpacity,
-                  transformOrigin: 'top center',
-                }}
-                className="relative w-full bg-black overflow-hidden"
+                drag="y"
+                dragConstraints={{ top: 0, bottom: 0 }}
+                dragElastic={0.1}
+                dragMomentum={false}
+                onDragEnd={handleDragEnd}
+                animate={controls}
+                style={{ y }}
+                className="relative"
               >
-                <div style={{ aspectRatio: '16/9', height: '100%' }}>
+                <div className="absolute top-2 left-1/2 -translate-x-1/2 w-10 h-1 bg-white/40 rounded-full z-30" />
+
+                {/* Video player */}
+                <div className="relative w-full bg-black" style={{ aspectRatio: '16/9' }}>
                   <VideoPlayer video={currentVideo} />
                 </div>
               </motion.div>
 
-              {/* Video info - hidden when dragging */}
-              <motion.div
-                style={{ opacity: useTransform(y, [0, 100], [1, 0]) }}
-                className="px-4 py-4 bg-[#0f0f0f]"
-              >
+              {/* Video info */}
+              <div className="px-4 py-3 bg-[#0f0f0f]">
                 <VideoInfo video={currentVideo} />
-              </motion.div>
-            </motion.div>
-
-            {/* Content below - becomes visible when dragging */}
-            <motion.div
-              style={{
-                opacity: contentOpacity,
-                marginTop: '-50px',
-              }}
-              className="relative z-10 bg-[#0f0f0f]"
-            >
-              {/* Related videos - YouTube style clean section */}
-              <div className="pt-16">
-                <RelatedVideosList
-                  currentVideo={currentVideo}
-                  layout="mobile"
-                  onVideoSelect={(video) => {
-                    navigate(ROUTES.getPlayerRoute(video.slug));
-                  }}
-                />
               </div>
-            </motion.div>
+            </div>
+
+            {/* ⭐ Scrollable content below - related videos */}
+            <div className="relative z-10 bg-[#0f0f0f] overflow-y-auto">
+              <RelatedVideosList
+                currentVideo={currentVideo}
+                layout="mobile"
+                onVideoSelect={(video) => {
+                  navigate(ROUTES.getPlayerRoute(video.slug));
+                }}
+              />
+            </div>
           </div>
         )}
       </div>

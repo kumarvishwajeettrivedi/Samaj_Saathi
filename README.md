@@ -4,7 +4,7 @@ A YouTube-like video streaming platform built with React and TypeScript.
 
 ## Demo
 
-[![Watch Demo](https://cdn.loom.com/sessions/thumbnails/7327a15932a64b219d9b3ef30a2123d5-with-play.gif)](https://www.loom.com/share/7327a15932a64b219d9b3ef30a2123d5)
+[Watch Demo Video](https://www.loom.com/share/7327a15932a64b219d9b3ef30a2123d5)
 
 ## What it does
 

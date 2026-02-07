@@ -33,9 +33,19 @@ export const VideoPlayer = ({ video }: VideoPlayerProps) => {
 
     if (shouldMinimize && mode === 'full') {
       setMode('mini');
+      // Re-enable scroll after minimizing
+      if (typeof window !== 'undefined') {
+        document.body.style.overflow = '';
+        document.body.style.touchAction = '';
+      }
     } else {
       // Snap back to original position
       y.set(0);
+      // Re-enable scroll when snapping back
+      if (typeof window !== 'undefined') {
+        document.body.style.overflow = '';
+        document.body.style.touchAction = '';
+      }
     }
   };
 
@@ -58,12 +68,35 @@ export const VideoPlayer = ({ video }: VideoPlayerProps) => {
       dragElastic={0.2}
       dragMomentum={false}
       onDragEnd={handleDragEnd}
+      onDragStart={() => {
+        // Prevent body scroll during drag on mobile
+        if (typeof window !== 'undefined' && window.innerWidth < 768) {
+          document.body.style.overflow = 'hidden';
+          document.body.style.touchAction = 'none';
+        }
+      }}
+      onDrag={() => {
+        // Keep body scroll disabled while dragging
+        if (typeof window !== 'undefined' && window.innerWidth < 768) {
+          document.body.style.overflow = 'hidden';
+          document.body.style.touchAction = 'none';
+        }
+      }}
+      onDragTransitionEnd={() => {
+        // Re-enable body scroll after drag animation completes
+        if (typeof window !== 'undefined') {
+          document.body.style.overflow = '';
+          document.body.style.touchAction = '';
+        }
+      }}
       style={{
         y,
         scale,
         borderRadius,
+        // Ensure drag takes precedence over scroll
+        touchAction: 'none',
       }}
-      className="relative w-full h-full bg-black touch-pan-y"
+      className="relative w-full h-full bg-black"
     >
       <PlayerComponent video={video} />
 

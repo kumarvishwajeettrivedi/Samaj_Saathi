@@ -1,6 +1,7 @@
 import { useEffect, useRef, useCallback } from 'react';
 import Hls from 'hls.js';
 import { usePlayerStore } from '../../store/playerStore';
+import { usePictureInPicture } from '../../hooks/usePictureInPicture';
 import { Video } from '@/types/video.types';
 
 interface HTML5VideoPlayerProps {
@@ -26,6 +27,9 @@ export const HTML5VideoPlayer = ({ video }: HTML5VideoPlayerProps) => {
   } = usePlayerStore();
 
   const lastSeekRef = useRef<number>(0);
+
+  // ⭐ Picture-in-Picture support
+  usePictureInPicture({ videoRef, isYouTube: false });
 
   // Initialize video player
   useEffect(() => {

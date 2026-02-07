@@ -65,6 +65,7 @@ export const VideoPlayerCore = ({ video }: VideoPlayerCoreProps) => {
     saveResumePosition,
     getResumePosition,
     clearResumePosition,
+    mode,
   } = usePlayerStore();
 
   // Get setIsMuted only when needed (in PlayerControls for user actions)
@@ -144,10 +145,9 @@ export const VideoPlayerCore = ({ video }: VideoPlayerCoreProps) => {
           width: '100%',
           height: '100%',
           playerVars: {
-            // Mobile: Don't autoplay, start unmuted (user will tap to play)
-            // Desktop: Autoplay muted (required by browsers)
-            autoplay: isMobile ? 0 : 1,
-            mute: isMobile ? 0 : 1,
+            // ⭐ Autoplay on both mobile and desktop (muted, as required by browsers)
+            autoplay: 1,
+            mute: 1,
             controls: 0,
             enablejsapi: 1,
             modestbranding: 1,
@@ -184,8 +184,20 @@ export const VideoPlayerCore = ({ video }: VideoPlayerCoreProps) => {
               if (savedPosition > RESUME_MIN_POSITION && savedPosition < dur - RESUME_END_BUFFER) {
                 event.target.seekTo(savedPosition, true);
 
-                // Only autoplay on desktop (mobile waits for user tap)
-                if (!isMobile) {
+                // ⭐ In mini mode, respect current isPlaying state from store
+                // Otherwise, auto-play (mobile and desktop)
+                const currentMode = usePlayerStore.getState().mode;
+                const currentIsPlaying = usePlayerStore.getState().isPlaying;
+
+                if (currentMode === 'mini') {
+                  // Mini player: sync with stored state
+                  if (currentIsPlaying) {
+                    event.target.playVideo();
+                  } else {
+                    event.target.pauseVideo();
+                  }
+                } else {
+                  // Full player: auto-play on both mobile and desktop
                   event.target.playVideo();
                   setIsPlaying(true);
                 }
@@ -196,16 +208,27 @@ export const VideoPlayerCore = ({ video }: VideoPlayerCoreProps) => {
                 setShowResumeToast(true);
                 setTimeout(() => setShowResumeToast(false), 3000);
               } else {
-                // Only autoplay on desktop
-                if (!isMobile) {
+                // ⭐ In mini mode, respect current isPlaying state from store
+                // Otherwise, auto-play on both mobile and desktop
+                const currentMode = usePlayerStore.getState().mode;
+                const currentIsPlaying = usePlayerStore.getState().isPlaying;
+
+                if (currentMode === 'mini') {
+                  // Mini player: sync with stored state
+                  if (currentIsPlaying) {
+                    event.target.playVideo();
+                  } else {
+                    event.target.pauseVideo();
+                  }
+                } else {
+                  // Full player: auto-play on both mobile and desktop
                   event.target.playVideo();
                   setIsPlaying(true);
                 }
               }
 
-              // ⭐ Only show unmute hint if user hasn't explicitly unmuted before
-              // AND this is a fresh video (no stored preference = default muted on desktop)
-              if (!isMobile && isMuted) {
+              // ⭐ Show unmute hint on both mobile and desktop when video auto-plays muted
+              if (isMuted) {
                 setTimeout(() => {
                   setShowUnmuteHint(true);
                   setTimeout(() => setShowUnmuteHint(false), 4000);
@@ -619,8 +642,8 @@ export const VideoPlayerCore = ({ video }: VideoPlayerCoreProps) => {
         )}
       </AnimatePresence>
 
-      {/* Custom controls */}
-      {isReady && ytPlayer && (
+      {/* Custom controls - hide in mini mode */}
+      {isReady && ytPlayer && mode !== 'mini' && (
         <PlayerControls
           video={video}
           player={ytPlayer}

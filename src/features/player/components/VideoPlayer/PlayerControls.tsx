@@ -26,6 +26,7 @@ export const PlayerControls = ({ video, visible }: PlayerControlsProps) => {
     duration,
     bufferedFraction,
     isMuted,
+    isPiP,
     togglePlay,
     seekTo,
     skipForward,
@@ -80,6 +81,13 @@ export const PlayerControls = ({ video, visible }: PlayerControlsProps) => {
 
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
+  const [isPiPSupported, setIsPiPSupported] = useState(false);
+
+  // Check PiP support
+  useEffect(() => {
+    const supported = 'pictureInPictureEnabled' in document && document.pictureInPictureEnabled;
+    setIsPiPSupported(supported && video.mediaType !== 'YOUTUBE');
+  }, [video.mediaType]);
 
   // Detect iOS on mount
   useEffect(() => {
@@ -176,6 +184,27 @@ export const PlayerControls = ({ video, visible }: PlayerControlsProps) => {
       } catch (e) {
         console.error('Fullscreen request failed:', e);
       }
+    }
+  };
+
+  const handlePiP = async () => {
+    if (!isPiPSupported) {
+      console.warn('Picture-in-Picture not supported');
+      return;
+    }
+
+    try {
+      if (document.pictureInPictureElement) {
+        await document.exitPictureInPicture();
+      } else {
+        // Find the video element
+        const videoElement = document.querySelector('video');
+        if (videoElement) {
+          await videoElement.requestPictureInPicture();
+        }
+      }
+    } catch (error) {
+      console.error('PiP error:', error);
     }
   };
 
@@ -356,6 +385,28 @@ export const PlayerControls = ({ video, visible }: PlayerControlsProps) => {
                     )}
                   </svg>
                 </button>
+
+                {/* Picture-in-Picture */}
+                {isPiPSupported && (
+                  <button
+                    onClick={handlePiP}
+                    className="w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center transition-colors"
+                    aria-label={isPiP ? "Exit Picture-in-Picture" : "Picture-in-Picture"}
+                    title={isPiP ? "Exit Picture-in-Picture (p)" : "Picture-in-Picture (p)"}
+                  >
+                    {isPiP ? (
+                      // Exit PiP icon
+                      <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M19 11h-8v6h8v-6zm4 8V4.98C23 3.88 22.1 3 21 3H3c-1.1 0-2 .88-2 1.98V19c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2zm-2 .02H3V4.97h18v14.05z"/>
+                      </svg>
+                    ) : (
+                      // Enter PiP icon
+                      <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M19 7h-8v6h8V7zm2-4H3c-1.1 0-2 .9-2 2v14c0 1.1.9 1.98 2 1.98h18c1.1 0 2-.88 2-1.98V5c0-1.1-.9-2-2-2zm0 16.01H3V4.98h18v14.03z"/>
+                      </svg>
+                    )}
+                  </button>
+                )}
 
                 {/* Fullscreen/Minimize Toggle */}
                 <button

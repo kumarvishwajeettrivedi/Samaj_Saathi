@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { motion, PanInfo, useMotionValue, useTransform } from 'framer-motion';
 import { Video } from '@/types/video.types';
 import { VideoPlayerCore } from './VideoPlayerCore';
+import { HTML5VideoPlayer } from './HTML5VideoPlayer';
 import { usePlayerStore } from '../../store/playerStore';
 
 interface VideoPlayerProps {
@@ -11,6 +12,10 @@ interface VideoPlayerProps {
 export const VideoPlayer = ({ video }: VideoPlayerProps) => {
   const { mode, setMode } = usePlayerStore();
   const containerRef = useRef<HTMLDivElement>(null);
+
+  // ⭐ Determine which player to use
+  const isYouTube = video.mediaType === 'YOUTUBE';
+  const PlayerComponent = isYouTube ? VideoPlayerCore : HTML5VideoPlayer;
 
   // Motion values for smooth drag animation
   const y = useMotionValue(0);
@@ -40,7 +45,7 @@ export const VideoPlayer = ({ video }: VideoPlayerProps) => {
   if (!isDraggable) {
     return (
       <div className="relative w-full h-full bg-black">
-        <VideoPlayerCore video={video} />
+        <PlayerComponent video={video} />
       </div>
     );
   }
@@ -60,7 +65,7 @@ export const VideoPlayer = ({ video }: VideoPlayerProps) => {
       }}
       className="relative w-full h-full bg-black touch-pan-y"
     >
-      <VideoPlayerCore video={video} />
+      <PlayerComponent video={video} />
 
       {/* Drag hint indicator */}
       <div className="md:hidden absolute top-2 left-1/2 -translate-x-1/2 w-10 h-1 bg-white/30 rounded-full pointer-events-none" />

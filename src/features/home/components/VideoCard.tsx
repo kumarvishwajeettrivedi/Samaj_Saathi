@@ -28,7 +28,6 @@ export const VideoCard = memo(({ video, className }: VideoCardProps) => {
   const watchHistory = usePlayerStore((state) => state.watchHistory);
   const watchedPercentage = watchHistory[video.slug]?.watchedPercentage || 0;
 
-  const [isHovering, setIsHovering] = useState(false);
   const [showTimeline, setShowTimeline] = useState(false);
   const [progress, setProgress] = useState(0);
   const [isNearProgressBar, setIsNearProgressBar] = useState(false);
@@ -67,7 +66,6 @@ export const VideoCard = memo(({ video, className }: VideoCardProps) => {
       return;
     }
 
-    setIsHovering(true);
     setShowTimeline(true);
 
     // ⭐ DON'T load video preview - causes Error 153 for many videos
@@ -77,7 +75,6 @@ export const VideoCard = memo(({ video, className }: VideoCardProps) => {
   };
 
   const handleMouseLeave = () => {
-    setIsHovering(false);
     stopTimeline();
   };
 
@@ -134,12 +131,20 @@ export const VideoCard = memo(({ video, className }: VideoCardProps) => {
       variants={scaleVariants}
       initial="hidden"
       animate="visible"
-      whileTap={{ scale: 0.95 }}
+      whileHover={{
+        scale: 1.03,
+        transition: {
+          duration: 0.2,
+          ease: [0.4, 0, 0.2, 1]
+        }
+      }}
+      whileTap={{ scale: 0.97 }}
       className={cn('cursor-pointer', className)}
       onClick={handleClick}
       style={{
-        transition: 'transform 200ms ease-out',
-        transform: isHovering ? 'scale(1.02)' : 'scale(1)',
+        // ⭐ GPU acceleration
+        willChange: 'transform',
+        backfaceVisibility: 'hidden',
       }}
     >
       {/* Thumbnail Container */}

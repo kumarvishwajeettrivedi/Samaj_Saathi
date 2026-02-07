@@ -204,48 +204,44 @@ export const usePlayerStore = create<PlayerStore>()(
       play: () => {
         const { ytPlayer } = get();
 
-        // ⭐ Verify player is valid and working
-        if (!ytPlayer || !ytPlayer.playVideo) {
-          return;
-        }
+        // ⭐ Update state first (HTML5 player responds to this)
+        set({ isPlaying: true });
 
-        try {
-          // Verify player state is accessible (player is actually loaded)
-          const state = ytPlayer.getPlayerState?.();
-          if (typeof state !== 'number') {
-            return;
+        // ⭐ Also command YouTube player if it exists
+        if (ytPlayer && ytPlayer.playVideo) {
+          try {
+            // Verify player state is accessible (player is actually loaded)
+            const state = ytPlayer.getPlayerState?.();
+            if (typeof state !== 'number') {
+              return;
+            }
+
+            ytPlayer.playVideo();
+          } catch (e) {
+            console.error('Error playing YouTube video:', e);
           }
-
-          ytPlayer.playVideo();
-          set({ isPlaying: true });
-        } catch (e) {
-          console.error('Error playing video:', e);
         }
       },
 
       pause: () => {
         const { ytPlayer } = get();
 
-        // ⭐ Verify player is valid and working
-        if (!ytPlayer || !ytPlayer.pauseVideo) {
-          // Still update UI state even if player command fails
-          set({ isPlaying: false });
-          return;
-        }
+        // ⭐ Update state first (HTML5 player responds to this)
+        set({ isPlaying: false });
 
-        try {
-          // Verify player state is accessible (player is actually loaded)
-          const state = ytPlayer.getPlayerState?.();
-          if (typeof state !== 'number') {
-            set({ isPlaying: false });
-            return;
+        // ⭐ Also command YouTube player if it exists
+        if (ytPlayer && ytPlayer.pauseVideo) {
+          try {
+            // Verify player state is accessible (player is actually loaded)
+            const state = ytPlayer.getPlayerState?.();
+            if (typeof state !== 'number') {
+              return;
+            }
+
+            ytPlayer.pauseVideo();
+          } catch (e) {
+            console.error('Error pausing YouTube video:', e);
           }
-
-          ytPlayer.pauseVideo();
-          set({ isPlaying: false });
-        } catch (e) {
-          console.error('Error pausing video:', e);
-          set({ isPlaying: false });
         }
       },
 
@@ -260,24 +256,26 @@ export const usePlayerStore = create<PlayerStore>()(
 
       seekTo: (seconds) => {
         const { ytPlayer, duration } = get();
-        if (!ytPlayer || !ytPlayer.seekTo) {
-          console.error('YouTube player not ready for seeking');
-          return;
-        }
 
         if (duration <= 0) {
           console.error('Video duration not available');
           return;
         }
 
-        try {
-          const clampedTime = Math.max(0, Math.min(seconds, duration));
-          console.log('Seeking to:', clampedTime);
-          ytPlayer.seekTo(clampedTime, true);
-          set({ currentTime: clampedTime });
-        } catch (e) {
-          console.error('Error seeking:', e);
+        const clampedTime = Math.max(0, Math.min(seconds, duration));
+
+        // ⭐ Update state (used by both players)
+        set({ currentTime: clampedTime });
+
+        // ⭐ Command YouTube player if it exists
+        if (ytPlayer && ytPlayer.seekTo) {
+          try {
+            ytPlayer.seekTo(clampedTime, true);
+          } catch (e) {
+            console.error('Error seeking YouTube video:', e);
+          }
         }
+        // Note: HTML5VideoPlayer will handle seeking via videoRef when it detects currentTime change
       },
 
       skipForward: (seconds = 10) => {

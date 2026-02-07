@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react';
-import { motion, PanInfo } from 'framer-motion';
+import { useRef } from 'react';
+import { motion } from 'framer-motion';
 import { Video } from '@/types/video.types';
 import { getVideosByCategory } from '@/lib/api/mockData';
 import { formatDuration } from '@/lib/utils/video-utils';
@@ -10,11 +10,8 @@ interface RelatedVideosListProps {
   onVideoSelect?: (video: Video) => void;
 }
 
-type DrawerState = 'peek' | 'half' | 'full';
-
 export const RelatedVideosList = ({ currentVideo, layout, onVideoSelect }: RelatedVideosListProps) => {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const [drawerState, setDrawerState] = useState<DrawerState>('peek');
 
   const relatedVideos = getVideosByCategory(currentVideo.category.slug).filter(
     (v) => v.slug !== currentVideo.slug
@@ -31,36 +28,6 @@ export const RelatedVideosList = ({ currentVideo, layout, onVideoSelect }: Relat
     if (onVideoSelect) {
       onVideoSelect(video);
     }
-  };
-
-  const handleDragEnd = (_event: any, info: PanInfo) => {
-    const { offset, velocity } = info;
-
-    // Fast swipe down - collapse to peek
-    if (velocity.y > 300) {
-      setDrawerState('peek');
-    }
-    // Fast swipe up - expand to half
-    else if (velocity.y < -300) {
-      setDrawerState('half');
-    }
-    // Slow drag based on distance
-    else {
-      if (offset.y > 50) {
-        // Dragged down - collapse to peek
-        setDrawerState('peek');
-      } else if (offset.y < -50) {
-        // Dragged up - expand to half
-        setDrawerState('half');
-      }
-      // Stay in current state if minimal movement
-    }
-  };
-
-  const drawerVariants = {
-    peek: { y: '70%' },
-    half: { y: '30%' },
-    full: { y: '30%' },
   };
 
   if (relatedVideos.length === 0) {
@@ -93,20 +60,35 @@ export const RelatedVideosList = ({ currentVideo, layout, onVideoSelect }: Relat
         </div>
 
         {/* Vertical scrollable list */}
-        <div className="space-y-2 overflow-y-auto max-h-[calc(100vh-200px)] scrollbar-hide">
+        <div
+          className="space-y-2 overflow-y-auto max-h-[calc(100vh-200px)] scrollbar-hide smooth-scroll"
+          style={{
+            // ⭐ Hardware acceleration for smooth scrolling
+            WebkitOverflowScrolling: 'touch',
+            transform: 'translateZ(0)',
+          }}
+        >
           {relatedVideos.map((video) => (
-            <div
+            <motion.div
               key={video.slug}
               onClick={() => handleVideoClick(video)}
               className="flex gap-2 cursor-pointer hover:bg-white/5 p-2 rounded-lg transition-colors group"
+              whileHover={{ scale: 1.01 }}
+              whileTap={{ scale: 0.98 }}
+              transition={{ duration: 0.15 }}
             >
               {/* Thumbnail */}
               <div className="relative flex-shrink-0 w-40 aspect-video rounded-lg overflow-hidden bg-[#1a1a1a]">
                 <img
                   src={video.thumbnailUrl}
                   alt={video.title}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 ease-out"
                   loading="lazy"
+                  style={{
+                    // ⭐ GPU acceleration for image scale
+                    willChange: 'transform',
+                    backfaceVisibility: 'hidden',
+                  }}
                 />
                 {video.duration && (
                   <div className="absolute bottom-1 right-1 bg-black/90 text-white text-xs font-semibold px-1.5 py-0.5 rounded">
@@ -124,7 +106,7 @@ export const RelatedVideosList = ({ currentVideo, layout, onVideoSelect }: Relat
                   <span className="text-xs text-gray-400">{video.views}</span>
                 )}
               </div>
-            </div>
+            </motion.div>
           ))}
         </div>
       </div>
@@ -177,21 +159,35 @@ export const RelatedVideosList = ({ currentVideo, layout, onVideoSelect }: Relat
         {/* Horizontal scroll */}
         <div
           ref={scrollContainerRef}
-          className="flex gap-4 overflow-x-auto scrollbar-hide scroll-smooth snap-x snap-mandatory pr-6 lg:pr-10"
+          className="flex gap-4 overflow-x-auto scrollbar-hide scroll-smooth snap-x snap-mandatory pr-6 lg:pr-10 smooth-scroll"
+          style={{
+            // ⭐ Hardware acceleration for smooth scrolling
+            WebkitOverflowScrolling: 'touch',
+            transform: 'translateZ(0)',
+            scrollBehavior: 'smooth',
+          }}
         >
           {relatedVideos.map((video) => (
-            <div
+            <motion.div
               key={video.slug}
               onClick={() => handleVideoClick(video)}
               className="flex-shrink-0 w-[280px] lg:w-[320px] cursor-pointer group snap-start"
+              whileHover={{ scale: 1.02, y: -4 }}
+              whileTap={{ scale: 0.98 }}
+              transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
             >
               {/* Thumbnail */}
               <div className="relative aspect-video rounded-xl overflow-hidden bg-[#1a1a1a] mb-2">
                 <img
                   src={video.thumbnailUrl}
                   alt={video.title}
-                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
                   loading="lazy"
+                  style={{
+                    // ⭐ GPU acceleration
+                    willChange: 'transform',
+                    backfaceVisibility: 'hidden',
+                  }}
                 />
                 {video.duration && (
                   <div className="absolute bottom-2 right-2 bg-black/90 text-white text-xs font-semibold px-2 py-1 rounded">
@@ -200,8 +196,8 @@ export const RelatedVideosList = ({ currentVideo, layout, onVideoSelect }: Relat
                 )}
 
                 {/* Play icon overlay */}
-                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center">
-                  <div className="opacity-0 group-hover:opacity-100 transition-opacity w-12 h-12 bg-white/90 rounded-full flex items-center justify-center">
+                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors duration-200 ease-out flex items-center justify-center">
+                  <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 ease-out w-12 h-12 bg-white/90 rounded-full flex items-center justify-center">
                     <svg className="w-6 h-6 text-black ml-1" fill="currentColor" viewBox="0 0 24 24">
                       <path d="M8 5v14l11-7z" />
                     </svg>
@@ -218,41 +214,18 @@ export const RelatedVideosList = ({ currentVideo, layout, onVideoSelect }: Relat
                   <span className="text-xs text-gray-400">{video.views}</span>
                 )}
               </div>
-            </div>
+            </motion.div>
           ))}
         </div>
       </div>
     );
   }
 
-  // MOBILE LAYOUT (Bottom Sheet)
+  // MOBILE LAYOUT (YouTube-style clean vertical scroll)
   return (
-    <motion.div
-      drag="y"
-      dragConstraints={{ top: 0, bottom: 0 }}
-      dragElastic={0.1}
-      dragTransition={{ bounceStiffness: 600, bounceDamping: 20 }}
-      onDragEnd={handleDragEnd}
-      variants={drawerVariants}
-      animate={drawerState}
-      initial="peek"
-      transition={{ type: "spring", damping: 30, stiffness: 300 }}
-      className="fixed inset-x-0 bottom-0 bg-[#0f0f0f] rounded-t-[20px] shadow-2xl z-40"
-      style={{ height: '100vh' }}
-    >
-      {/* Drag handle area - draggable */}
-      <div
-        className="flex items-center justify-center pt-4 pb-3 cursor-grab active:cursor-grabbing"
-        onPointerDown={(e) => e.stopPropagation()}
-      >
-        <div className="w-10 h-1 bg-gray-500 rounded-full" />
-      </div>
-
-      {/* Header - draggable */}
-      <div
-        className="flex items-center gap-2 px-4 pb-4 cursor-grab active:cursor-grabbing"
-        onPointerDown={(e) => e.stopPropagation()}
-      >
+    <div className="w-full bg-[#0f0f0f]">
+      {/* Section header - YouTube style */}
+      <div className="flex items-center gap-2 px-4 py-3 border-t border-[#272727]">
         <img
           src={currentVideo.category.iconUrl}
           alt={currentVideo.category.name}
@@ -264,50 +237,53 @@ export const RelatedVideosList = ({ currentVideo, layout, onVideoSelect }: Relat
         <h3 className="text-sm font-semibold text-white">
           {currentVideo.category.name}
         </h3>
-        <span className="text-xs text-gray-400">({relatedVideos.length})</span>
+        <span className="text-xs text-gray-400">• {relatedVideos.length} videos</span>
       </div>
 
-      {/* Scrollable content - prevents drag when scrolling */}
-      <div
-        className="overflow-y-auto h-full pb-24 px-4 overscroll-contain"
-        onPointerDown={(e) => e.stopPropagation()}
-      >
-        <div className="space-y-3">
+      {/* Related videos list - natural scroll */}
+      <div className="px-3 pb-6">
+        <div className="space-y-2">
           {relatedVideos.map((video) => (
-            <div
+            <motion.div
               key={video.slug}
               onClick={() => handleVideoClick(video)}
-              className="flex gap-3 cursor-pointer hover:bg-white/5 p-2 rounded-lg transition-colors active:bg-white/10"
+              className="flex gap-2 p-2 rounded-lg active:bg-white/5 transition-colors"
+              whileTap={{ scale: 0.98 }}
+              transition={{ duration: 0.1 }}
             >
               {/* Thumbnail */}
-              <div className="relative flex-shrink-0 w-40 aspect-video rounded-lg overflow-hidden bg-[#1a1a1a]">
+              <div className="relative flex-shrink-0 w-[168px] aspect-video rounded-lg overflow-hidden bg-[#1a1a1a]">
                 <img
                   src={video.thumbnailUrl}
                   alt={video.title}
                   className="w-full h-full object-cover"
                   loading="lazy"
+                  style={{
+                    // ⭐ GPU acceleration
+                    transform: 'translateZ(0)',
+                  }}
                 />
                 {video.duration && (
-                  <div className="absolute bottom-1 right-1 bg-black/80 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded">
+                  <div className="absolute bottom-1 right-1 bg-black/90 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded">
                     {formatDuration(video.duration)}
                   </div>
                 )}
               </div>
 
               {/* Info */}
-              <div className="flex-1 min-w-0">
-                <h4 className="font-medium text-sm text-white line-clamp-1 mb-1">
+              <div className="flex-1 min-w-0 py-0.5">
+                <h4 className="font-medium text-sm text-white line-clamp-2 mb-1 leading-snug">
                   {video.title}
                 </h4>
-                {video.views && (
-                  <span className="text-xs text-gray-400">{video.views}</span>
-                )}
+                <div className="flex items-center gap-1 text-xs text-gray-400">
+                  {video.views && <span>{video.views}</span>}
+                </div>
               </div>
-            </div>
+            </motion.div>
           ))}
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 };
 

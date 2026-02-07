@@ -1,5 +1,7 @@
+import { motion } from 'framer-motion';
 import { Video } from '@/types/video.types';
 import { VideoCard } from './VideoCard';
+import { slideUpVariants } from '@/constants/animation-variants';
 
 interface CategorySectionProps {
   categoryName: string;
@@ -12,9 +14,21 @@ export const CategorySection = ({ categoryName, categoryIcon, videos }: Category
   if (videos.length === 0) return null;
 
   return (
-    <section className="mb-10 md:mb-12">
+    <motion.section
+      variants={slideUpVariants}
+      initial="hidden"
+      whileInView="visible"
+      viewport={{ once: true, margin: '-100px' }}
+      className="mb-10 md:mb-12"
+    >
       {/* Category header - YouTube-style */}
-      <div className="flex items-center gap-3 mb-4 px-4 md:px-6 lg:px-10">
+      <motion.div
+        initial={{ opacity: 0, x: -20 }}
+        whileInView={{ opacity: 1, x: 0 }}
+        viewport={{ once: true }}
+        transition={{ duration: 0.4, ease: [0.4, 0, 0.2, 1] }}
+        className="flex items-center gap-3 mb-4 px-4 md:px-6 lg:px-10"
+      >
         <img
           src={categoryIcon}
           alt={categoryName}
@@ -24,16 +38,23 @@ export const CategorySection = ({ categoryName, categoryIcon, videos }: Category
           }}
         />
         <h2 className="text-lg md:text-xl font-semibold text-white">{categoryName}</h2>
-      </div>
+      </motion.div>
 
       {/* YouTube-style grid layout */}
       <div className="px-4 md:px-6 lg:px-10">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-4 gap-y-8 md:gap-x-6 md:gap-y-10">
+        <motion.div
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-4 gap-y-8 md:gap-x-6 md:gap-y-10"
+          style={{
+            // ⭐ GPU acceleration for grid
+            willChange: 'contents',
+            transform: 'translateZ(0)',
+          }}
+        >
           {videos.map((video) => (
             <VideoCard key={video.slug} video={video} />
           ))}
-        </div>
+        </motion.div>
       </div>
-    </section>
+    </motion.section>
   );
 };

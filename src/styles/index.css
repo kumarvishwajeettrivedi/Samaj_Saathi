@@ -29,6 +29,11 @@ html.ios-fullscreen-landscape:fullscreen {
 }
 
 @layer base {
+  /* ⭐ Smooth scrolling globally */
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
     @apply bg-[#0f0f0f] text-white antialiased;
     font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Oxygen',
@@ -38,6 +43,9 @@ html.ios-fullscreen-landscape:fullscreen {
     -moz-osx-font-smoothing: grayscale;
     overflow-x: hidden;
     overflow-y: auto;
+    /* ⭐ Hardware acceleration for smooth scrolling */
+    transform: translateZ(0);
+    backface-visibility: hidden;
   }
 
   /* Hide scrollbar completely */
@@ -63,6 +71,9 @@ html.ios-fullscreen-landscape:fullscreen {
   .scrollbar-hide {
     -ms-overflow-style: none;
     scrollbar-width: none;
+    /* ⭐ Smooth scrolling for hidden scrollbar elements */
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
   }
 
   .scrollbar-hide::-webkit-scrollbar {
@@ -154,6 +165,22 @@ html.ios-fullscreen-landscape:fullscreen {
   .gpu-accelerated {
     will-change: transform;
     transform: translateZ(0);
+    backface-visibility: hidden;
+  }
+
+  /* ⭐ Smooth scrolling containers */
+  .smooth-scroll {
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* ⭐ Optimize animations globally */
+  * {
+    /* Hardware acceleration for all elements that will animate */
+    -webkit-backface-visibility: hidden;
+    -moz-backface-visibility: hidden;
+    -webkit-transform: translate3d(0, 0, 0);
+    -moz-transform: translate3d(0, 0, 0);
   }
 
   /* Smooth fullscreen transitions */
@@ -234,13 +261,39 @@ html.ios-fullscreen-landscape:fullscreen {
   }
 }
 
+/* ⭐ Fluid animations keyframes */
+@keyframes smoothSlideIn {
+  from {
+    transform: translate3d(0, 10px, 0);
+    opacity: 0;
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes smoothFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 /* Reduced motion support */
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

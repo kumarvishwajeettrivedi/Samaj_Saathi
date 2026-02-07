@@ -50,16 +50,21 @@ const HomePage = () => {
           </div>
 
           {/* Category filter chips - YouTube style */}
-          <div className="flex gap-2 mt-3 overflow-x-auto scrollbar-hide">
+          <div className="flex gap-2 mt-3 overflow-x-auto scrollbar-hide smooth-scroll">
             {categories.map((category) => (
               <button
                 key={category.slug || 'all'}
                 onClick={() => setSelectedCategory(category.slug)}
-                className={`px-3 py-1.5 text-sm font-medium rounded-lg transition-colors whitespace-nowrap ${
+                className={`px-3 py-1.5 text-sm font-medium rounded-lg transition-all duration-200 ease-out whitespace-nowrap ${
                   selectedCategory === category.slug
                     ? 'bg-white text-black hover:bg-gray-200'
                     : 'bg-white/10 text-white hover:bg-white/20'
                 }`}
+                style={{
+                  // ⭐ GPU acceleration for smooth hover
+                  willChange: 'transform, background-color',
+                  transform: 'translateZ(0)',
+                }}
               >
                 {category.name}
               </button>
@@ -72,7 +77,12 @@ const HomePage = () => {
         <main
           className={`${
             playerMode === 'mini' ? 'pb-20' : 'pb-6'
-          } transition-all duration-300`}
+          } transition-all duration-300 ease-out smooth-scroll`}
+          style={{
+            // ⭐ Hardware acceleration
+            transform: 'translateZ(0)',
+            backfaceVisibility: 'hidden',
+          }}
         >
           <VideoFeed selectedCategory={selectedCategory} />
         </main>

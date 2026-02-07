@@ -28,9 +28,20 @@ export const MiniPlayer = () => {
       initial={{ y: 100, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       exit={{ y: 100, opacity: 0 }}
-      transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+      transition={{
+        type: 'spring',
+        stiffness: 350,
+        damping: 30,
+        mass: 0.8
+      }}
       className="fixed bottom-0 left-0 right-0 z-50 bg-[#0f0f0f] border-t border-[#272727] shadow-2xl"
-      style={{ height: '64px' }}
+      style={{
+        height: '64px',
+        // ⭐ GPU acceleration for smooth animation
+        willChange: 'transform, opacity',
+        transform: 'translateZ(0)',
+        backfaceVisibility: 'hidden',
+      }}
     >
       <div className="flex items-center h-full px-3 gap-3">
         {/* Thumbnail */}
@@ -110,9 +121,18 @@ const MiniProgressBar = () => {
 
   return (
     <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-white/10">
-      <div
-        className="h-full bg-[#ff0000] transition-all"
-        style={{ width: `${progress}%` }}
+      <motion.div
+        className="h-full bg-[#ff0000]"
+        style={{
+          width: `${progress}%`,
+          // ⭐ Smooth progress animation
+          willChange: 'width',
+          transform: 'translateZ(0)',
+        }}
+        transition={{
+          duration: 0.15,
+          ease: 'linear'
+        }}
       />
     </div>
   );

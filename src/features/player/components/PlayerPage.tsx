@@ -113,7 +113,14 @@ const PlayerPage = () => {
   // ⭐ This returns early, so no duplicate VideoPlayer with layouts below
   if (isFullscreen) {
     return (
-      <div className="relative min-h-screen bg-black overflow-y-auto scrollbar-hide">
+      <div
+        className="relative min-h-screen bg-black overflow-y-auto scrollbar-hide smooth-scroll"
+        style={{
+          // ⭐ Hardware acceleration for smooth scrolling
+          transform: 'translateZ(0)',
+          backfaceVisibility: 'hidden',
+        }}
+      >
         {/* Exit fullscreen button - top left */}
         <button
           onClick={() => document.exitFullscreen()}
@@ -161,7 +168,14 @@ const PlayerPage = () => {
   }
 
   return (
-    <div className="relative min-h-screen bg-[#0f0f0f]">
+    <div
+      className="relative min-h-screen bg-[#0f0f0f] smooth-scroll"
+      style={{
+        // ⭐ Hardware acceleration
+        transform: 'translateZ(0)',
+        backfaceVisibility: 'hidden',
+      }}
+    >
       {/* ⭐ CONDITIONAL RENDERING: Only render ONE layout to prevent multiple VideoPlayer instances */}
       <div className={cn(
         'w-full',
@@ -218,7 +232,15 @@ const PlayerPage = () => {
                 </div>
 
                 {/* Right: Related videos (approx 26% width) - Scrollable */}
-                <div className="flex-shrink-0 w-full" style={{ flex: '0 0 26%' }}>
+                <div
+                  className="flex-shrink-0 w-full smooth-scroll"
+                  style={{
+                    flex: '0 0 26%',
+                    // ⭐ Smooth scrolling for related videos
+                    overflowY: 'auto',
+                    transform: 'translateZ(0)',
+                  }}
+                >
                   <RelatedVideosList
                     currentVideo={currentVideo}
                     layout="vertical"
@@ -234,25 +256,26 @@ const PlayerPage = () => {
 
         {/* MOBILE LAYOUT - Only render if IS mobile */}
         {isMobile && (
-          <div>
+          <div className="min-h-screen bg-[#0f0f0f]">
+            {/* Video player - fixed at top */}
             <div className="relative w-full bg-black" style={{ aspectRatio: '16/9', minHeight: '200px' }}>
               {/* ⭐ Single VideoPlayer instance - no key prop, no duplicates! */}
               <VideoPlayer video={currentVideo} />
             </div>
 
-            <div className="px-4 py-4 pb-2">
+            {/* Video info section */}
+            <div className="px-4 py-4">
               <VideoInfo video={currentVideo} />
             </div>
 
-            <div className="border-t border-[#272727]">
-              <RelatedVideosList
-                currentVideo={currentVideo}
-                layout="mobile"
-                onVideoSelect={(video) => {
-                  navigate(ROUTES.getPlayerRoute(video.slug));
-                }}
-              />
-            </div>
+            {/* Related videos - YouTube style clean section */}
+            <RelatedVideosList
+              currentVideo={currentVideo}
+              layout="mobile"
+              onVideoSelect={(video) => {
+                navigate(ROUTES.getPlayerRoute(video.slug));
+              }}
+            />
           </div>
         )}
       </div>

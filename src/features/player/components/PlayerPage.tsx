@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { motion, PanInfo, useMotionValue, useTransform, useAnimation } from 'framer-motion';
+import { motion, PanInfo, useMotionValue, useAnimation } from 'framer-motion';
 import { VideoPlayer } from './VideoPlayer/VideoPlayer';
 import { RelatedVideosList } from './RelatedVideosList/RelatedVideosList';
 import { VideoInfo } from './VideoInfo/VideoInfo';

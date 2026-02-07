@@ -86,7 +86,7 @@ const initialState = {
   duration: 0,
   bufferedFraction: 0,
   volume: 1,
-  isMuted: false,
+  isMuted: true, // ⭐ Default to true - desktop requires muted autoplay
   showControls: true,
   isFullscreen: false,
   isPiP: false,
@@ -202,18 +202,50 @@ export const usePlayerStore = create<PlayerStore>()(
       },
 
       play: () => {
-        set({ isPlaying: true });
         const { ytPlayer } = get();
-        if (ytPlayer && ytPlayer.playVideo) {
+
+        // ⭐ Verify player is valid and working
+        if (!ytPlayer || !ytPlayer.playVideo) {
+          return;
+        }
+
+        try {
+          // Verify player state is accessible (player is actually loaded)
+          const state = ytPlayer.getPlayerState?.();
+          if (typeof state !== 'number') {
+            return;
+          }
+
           ytPlayer.playVideo();
+          set({ isPlaying: true });
+        } catch (e) {
+          console.error('Error playing video:', e);
         }
       },
 
       pause: () => {
-        set({ isPlaying: false });
         const { ytPlayer } = get();
-        if (ytPlayer && ytPlayer.pauseVideo) {
+
+        // ⭐ Verify player is valid and working
+        if (!ytPlayer || !ytPlayer.pauseVideo) {
+          // Still update UI state even if player command fails
+          set({ isPlaying: false });
+          return;
+        }
+
+        try {
+          // Verify player state is accessible (player is actually loaded)
+          const state = ytPlayer.getPlayerState?.();
+          if (typeof state !== 'number') {
+            set({ isPlaying: false });
+            return;
+          }
+
           ytPlayer.pauseVideo();
+          set({ isPlaying: false });
+        } catch (e) {
+          console.error('Error pausing video:', e);
+          set({ isPlaying: false });
         }
       },
 

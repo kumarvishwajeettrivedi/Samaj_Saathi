@@ -6,6 +6,7 @@ import { usePlayerStore } from '@/features/player/store/playerStore';
 import { getNextVideo } from '@/lib/api/mockData';
 import { Video } from '@/types/video.types';
 import { ROUTES } from '@/constants/routes';
+import { isMobileDevice } from '@/lib/utils/deviceDetection';
 
 interface VideoPlayerCoreProps {
   video: Video;
@@ -53,6 +54,7 @@ export const VideoPlayerCore = ({ video }: VideoPlayerCoreProps) => {
     setYtPlayer,
     isPlaying,
     setIsPlaying,
+    isMuted,
     setCurrentTime,
     setDuration,
     setBufferedFraction,
@@ -64,6 +66,9 @@ export const VideoPlayerCore = ({ video }: VideoPlayerCoreProps) => {
     getResumePosition,
     clearResumePosition,
   } = usePlayerStore();
+
+  // Get setIsMuted only when needed (in PlayerControls for user actions)
+  // Don't use it here to avoid syncing bugs
 
   // Extract YouTube video ID
   const youtubeId = extractYouTubeId(video.mediaUrl);
@@ -131,13 +136,18 @@ export const VideoPlayerCore = ({ video }: VideoPlayerCoreProps) => {
       iframeContainerRef.current.appendChild(iframe);
 
       try {
+        // ⭐ Detect mobile for different autoplay behavior
+        const isMobile = isMobileDevice();
+
         new window.YT.Player(iframe, {
           videoId: youtubeId,
           width: '100%',
           height: '100%',
           playerVars: {
-            autoplay: 1,
-            mute: 1, // ALWAYS start muted for reliable autoplay
+            // Mobile: Don't autoplay, start unmuted (user will tap to play)
+            // Desktop: Autoplay muted (required by browsers)
+            autoplay: isMobile ? 0 : 1,
+            mute: isMobile ? 0 : 1,
             controls: 0,
             enablejsapi: 1,
             modestbranding: 1,
@@ -157,12 +167,28 @@ export const VideoPlayerCore = ({ video }: VideoPlayerCoreProps) => {
               const dur = event.target.getDuration();
               setDuration(dur);
 
+              // ⭐ Restore user's mute preference from store
+              // CRITICAL: Don't sync immediately after - trust the command worked!
+              const storedMuteState = isMuted;
+              if (storedMuteState) {
+                event.target.mute();
+                // Store already has correct value (true)
+              } else {
+                event.target.unMute();
+                // Store already has correct value (false)
+                // Don't check isMuted() immediately - unMute() is async!
+              }
+
               // Check for resume position
               const savedPosition = getResumePosition(video.slug);
               if (savedPosition > RESUME_MIN_POSITION && savedPosition < dur - RESUME_END_BUFFER) {
                 event.target.seekTo(savedPosition, true);
-                event.target.playVideo();
-                setIsPlaying(true);
+
+                // Only autoplay on desktop (mobile waits for user tap)
+                if (!isMobile) {
+                  event.target.playVideo();
+                  setIsPlaying(true);
+                }
 
                 const mins = Math.floor(savedPosition / 60);
                 const secs = Math.floor(savedPosition % 60);
@@ -170,12 +196,16 @@ export const VideoPlayerCore = ({ video }: VideoPlayerCoreProps) => {
                 setShowResumeToast(true);
                 setTimeout(() => setShowResumeToast(false), 3000);
               } else {
-                event.target.playVideo();
-                setIsPlaying(true);
+                // Only autoplay on desktop
+                if (!isMobile) {
+                  event.target.playVideo();
+                  setIsPlaying(true);
+                }
               }
 
-              // Show unmute hint after video starts
-              if (event.target.isMuted()) {
+              // ⭐ Only show unmute hint if user hasn't explicitly unmuted before
+              // AND this is a fresh video (no stored preference = default muted on desktop)
+              if (!isMobile && isMuted) {
                 setTimeout(() => {
                   setShowUnmuteHint(true);
                   setTimeout(() => setShowUnmuteHint(false), 4000);
@@ -184,10 +214,15 @@ export const VideoPlayerCore = ({ video }: VideoPlayerCoreProps) => {
             },
             onStateChange: (event: any) => {
               if (event.data === 1) {
+                // Playing
                 setIsPlaying(true);
+                // ⭐ Don't sync mute state here - causes re-muting!
+                // Only sync when user explicitly changes via controls (in PlayerControls.tsx)
               } else if (event.data === 2) {
+                // Paused
                 setIsPlaying(false);
               } else if (event.data === 0) {
+                // Ended
                 setIsPlaying(false);
                 handleVideoEnd();
               }

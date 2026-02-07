@@ -7,11 +7,13 @@ import { usePlayerStore } from '../store/playerStore';
 import { getVideoBySlug } from '@/lib/api/mockData';
 import { ROUTES } from '@/constants/routes';
 import { cn } from '@/lib/utils/cn';
+import { useIsMobile } from '@/hooks/useMediaQuery';
 
 const PlayerPage = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const isMobile = useIsMobile(); // ⭐ Detect mobile to prevent multiple players
 
   const { mode, currentVideo, setCurrentVideo, setMode } = usePlayerStore();
 
@@ -46,30 +48,25 @@ const PlayerPage = () => {
       const isNowFullscreen = !!document.fullscreenElement;
       setIsFullscreen(isNowFullscreen);
 
-      // CRITICAL: Force play when entering/exiting fullscreen
-      const { ytPlayer, isPlaying } = usePlayerStore.getState();
+      // ⭐ Simplified: Just ensure video continues playing if it was playing
+      // Don't aggressively restore mute state - causes re-muting bug!
+      setTimeout(() => {
+        const { ytPlayer, isPlaying } = usePlayerStore.getState();
 
-      if (ytPlayer && ytPlayer.playVideo) {
-        // Multiple retry attempts with different delays
-        const playAttempts = [50, 150, 300, 500];
+        if (!ytPlayer || !ytPlayer.playVideo) return;
 
-        playAttempts.forEach((delay) => {
-          setTimeout(() => {
-            try {
-              // Get current state again (might have changed)
-              const state = ytPlayer.getPlayerState?.();
+        try {
+          const state = ytPlayer.getPlayerState?.();
+          if (typeof state !== 'number') return;
 
-              // Only play if not already playing (state 1 = playing)
-              if (state !== 1 && isPlaying) {
-                ytPlayer.playVideo();
-                console.log(`Play attempt at ${delay}ms`);
-              }
-            } catch (e) {
-              console.warn(`Play attempt failed at ${delay}ms:`, e);
-            }
-          }, delay);
-        });
-      }
+          // Only resume playback if user was playing and player paused
+          if (state !== 1 && isPlaying) {
+            ytPlayer.playVideo();
+          }
+        } catch (e) {
+          // Ignore errors
+        }
+      }, 100);
     };
 
     // Listen to multiple fullscreen events for cross-browser support
@@ -113,6 +110,7 @@ const PlayerPage = () => {
   }
 
   // FULLSCREEN MODE - YouTube-style fullscreen layout
+  // ⭐ This returns early, so no duplicate VideoPlayer with layouts below
   if (isFullscreen) {
     return (
       <div className="relative min-h-screen bg-black overflow-y-auto scrollbar-hide">
@@ -130,6 +128,7 @@ const PlayerPage = () => {
         {/* Video player - full width, fills viewport height */}
         <div className="w-full h-screen bg-black flex items-center justify-center">
           <div className="w-full h-full">
+            {/* ⭐ Single VideoPlayer instance in fullscreen */}
             <VideoPlayer video={currentVideo} />
           </div>
         </div>
@@ -163,26 +162,25 @@ const PlayerPage = () => {
 
   return (
     <div className="relative min-h-screen bg-[#0f0f0f]">
-      {/* DEFAULT MODE: Desktop has player 65-70% left, related videos 30-35% right */}
-      {/* THEATER MODE: Player full width, related videos below */}
-
+      {/* ⭐ CONDITIONAL RENDERING: Only render ONE layout to prevent multiple VideoPlayer instances */}
       <div className={cn(
         'w-full',
         isTheaterMode ? 'max-w-none' : 'max-w-[1800px] mx-auto'
       )}>
-        {/* DESKTOP LAYOUT */}
-        <div className="hidden md:block">
-          {isTheaterMode ? (
-            // THEATER MODE: Full width player, content below (like YouTube)
-            <div className="w-full">
-              {/* Full-width player container */}
-              <div className="w-full bg-black" style={{ maxHeight: 'calc(100vh - 56px)' }}>
-                <div className="w-full h-full flex items-center justify-center bg-black">
-                  <div className="w-full" style={{ aspectRatio: '16/9', maxHeight: 'calc(100vh - 56px)' }}>
-                    <VideoPlayer video={currentVideo} />
+        {/* DESKTOP LAYOUT - Only render if NOT mobile */}
+        {!isMobile && (
+          <>
+            {isTheaterMode ? (
+              // THEATER MODE: Full width player, content below (like YouTube)
+              <div className="w-full">
+                {/* Full-width player container */}
+                <div className="w-full bg-black" style={{ maxHeight: 'calc(100vh - 56px)' }}>
+                  <div className="w-full h-full flex items-center justify-center bg-black">
+                    <div className="w-full" style={{ aspectRatio: '16/9', maxHeight: 'calc(100vh - 56px)' }}>
+                      <VideoPlayer video={currentVideo} />
+                    </div>
                   </div>
                 </div>
-              </div>
 
                 {/* Content below player */}
                 <div className="bg-[#0f0f0f]">
@@ -213,7 +211,9 @@ const PlayerPage = () => {
               <div className="flex gap-6 pl-4 py-4">
                 {/* Left: Player + Info (approx 65% width) */}
                 <div className="flex-1 min-w-0">
-                  <VideoPlayer video={currentVideo} />
+                  <div className="relative w-full bg-black" style={{ aspectRatio: '16/9' }}>
+                    <VideoPlayer video={currentVideo} />
+                  </div>
                   <VideoInfo video={currentVideo} />
                 </div>
 
@@ -229,12 +229,15 @@ const PlayerPage = () => {
                 </div>
               </div>
             )}
-        </div>
+          </>
+        )}
 
-          {/* MOBILE LAYOUT: Always full width player at top, content below */}
-          <div className="md:hidden">
+        {/* MOBILE LAYOUT - Only render if IS mobile */}
+        {isMobile && (
+          <div>
             <div className="relative w-full bg-black" style={{ aspectRatio: '16/9', minHeight: '200px' }}>
-              <VideoPlayer key={currentVideo.slug} video={currentVideo} />
+              {/* ⭐ Single VideoPlayer instance - no key prop, no duplicates! */}
+              <VideoPlayer video={currentVideo} />
             </div>
 
             <div className="px-4 py-4 pb-2">
@@ -250,7 +253,8 @@ const PlayerPage = () => {
                 }}
               />
             </div>
-        </div>
+          </div>
+        )}
       </div>
     </div>
   );
